@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102f52">
+  <meta name="description" content="ДВОРНИК — расчисти улицы Петрозаводска от снега!">
+  <title>ДВОРНИК — зимняя уборка</title>
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-mini"><span class="brand-mark">Д</span><span>ДВОРНИК</span></div>
+      <div class="weather-pill"><span class="weather-dot"></span> СНЕГОПАД В ПЕТРОЗАВОДСКЕ</div>
+    </header>
+
+    <section class="game-layout" aria-label="Игровое поле">
+      <div class="hud">
+        <div class="level-label"><span class="level-kicker">ОПЕРАЦИЯ</span><strong>Чистые улицы</strong></div>
+        <div class="progress-card">
+          <div class="progress-copy"><span>УБРАНО СНЕГА</span><strong id="progress-value">0%</strong></div>
+          <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="game-frame" id="game-frame">
+        <div class="scene-viewport" id="scene-viewport">
+          <div class="map-world" id="map-world">
+            <canvas id="map-canvas" width="1200" height="900" aria-label="Схематичная зимняя карта"></canvas>
+            <canvas id="snow-canvas" width="1200" height="900" aria-label="Слой снега для очистки"></canvas>
+          </div>
+          <canvas id="flakes-canvas" class="flakes-canvas" aria-hidden="true"></canvas>
+          <div class="map-stamp">ПЕТРОЗАВОДСК <span>•</span> ТЕСТОВЫЙ УЧАСТОК</div>
+        </div>
+        <div class="frame-corner corner-tl"></div><div class="frame-corner corner-tr"></div>
+        <div class="frame-corner corner-bl"></div><div class="frame-corner corner-br"></div>
+      </div>
+
+      <div class="bottom-controls">
+        <div class="tool-hint" id="tool-hint">Выбери инструмент и расчисти улицу</div>
+        <div class="tool-switch" role="group" aria-label="Инструменты">
+          <button class="tool-button active" id="hand-tool" type="button" aria-pressed="true">
+            <span class="tool-icon hand-icon" aria-hidden="true">✋</span><span>Рука</span>
+          </button>
+          <button class="tool-button" id="shovel-tool" type="button" aria-pressed="false">
+            <span class="tool-icon shovel-icon" aria-hidden="true">⛏</span><span>Лопата</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note"><span class="footer-snow">✳</span> Сделано с заботой о чистых тротуарах</footer>
+  </main>
+
+  <div class="modal-layer" id="start-modal">
+    <section class="modal-card start-card" role="dialog" aria-modal="true" aria-labelledby="start-title">
+      <div class="logo-badge"><span class="logo-spark">✳</span><span class="logo-word">ДВОРНИК</span><span class="logo-sub">СНЕЖНЫЙ ФРОНТ</span></div>
+      <div class="modal-eyebrow">ГОРОД ЖДЁТ ГЕРОЯ</div>
+      <h1 id="start-title">Улицы сами себя<br><em>не очистят!</em></h1>
+      <p>Бери лопату, освобождай дороги и тротуары Петрозаводска. Каждый сантиметр чистоты — маленькая победа.</p>
+      <div class="start-tip"><span>✋</span> Рука — двигать карту <i>•</i> <span>⛏</span> Лопата — убирать снег</div>
+      <button class="primary-button" id="play-button" type="button">Играть <span>→</span></button>
+      <div class="modal-footnote">ПЕРВАЯ СМЕНА · ТЕСТОВАЯ КАРТА</div>
+    </section>
+  </div>
+
+  <div class="modal-layer hidden" id="win-modal">
+    <section class="modal-card win-card" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <div class="win-medal">★</div>
+      <div class="modal-eyebrow">СМЕНА ЗАВЕРШЕНА</div>
+      <h2 id="win-title">Вот это чистота!</h2>
+      <p>Улица снова дышит. Город говорит спасибо — и мы тоже.</p>
+      <div class="result-number" id="result-value">80%</div>
+      <div class="result-caption">СНЕГА УБРАНО</div>
+      <button class="primary-button" id="replay-button" type="button">Пройти ещё раз <span>↻</span></button>
+    </section>
+  </div>
+
+  <script src="scripts/app.js" defer></script>
+</body>
+</html>
