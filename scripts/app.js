@@ -111,14 +111,14 @@
   }
   function clampOffset(x,y){
     const rect=viewport.getBoundingClientRect();
-    const scale=Math.min(rect.width/W,rect.height/H);
+    const scale=Math.max(rect.width/W,rect.height/H);
     const sw=W*scale,sh=H*scale;
     const maxX=Math.max(0,(sw-rect.width)/2),maxY=Math.max(0,(sh-rect.height)/2);
     return {x:Math.max(-maxX,Math.min(maxX,x)),y:Math.max(-maxY,Math.min(maxY,y))};
   }
-  function renderWorld(){world.style.transform=`translate(calc(-50% + ${offset.x}px),calc(-50% + ${offset.y}px)) scale(${Math.min(viewport.clientWidth/W,viewport.clientHeight/H)})`}
+  function renderWorld(){world.style.transform=`translate(calc(-50% + ${offset.x}px),calc(-50% + ${offset.y}px)) scale(${Math.max(viewport.clientWidth/W,viewport.clientHeight/H)})`}
   function pointOnMap(e){
-    const r=viewport.getBoundingClientRect(),scale=Math.min(r.width/W,r.height/H);
+    const r=viewport.getBoundingClientRect(),scale=Math.max(r.width/W,r.height/H);
     return {x:(e.clientX-r.left-r.width/2-offset.x)/scale+W/2,y:(e.clientY-r.top-r.height/2-offset.y)/scale+H/2};
   }
   function eraseAt(p){
