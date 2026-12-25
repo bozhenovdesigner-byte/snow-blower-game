@@ -168,3 +168,8 @@ button{font:inherit}
 /* Primary action button brand color */
 .start-card .primary-button{background:#fab402;color:#49320a;box-shadow:0 5px 0 #c88f00,0 9px 18px #c57d2c35}
 .start-card .primary-button:active{box-shadow:0 2px 0 #c88f00}
+
+
+/* Match the completion-screen replay button to the brand yellow */
+.win-card .primary-button{background:#fab402;color:#49320a;box-shadow:0 5px 0 #c88f00,0 9px 18px #c57d2c35}
+.win-card .primary-button:active{box-shadow:0 2px 0 #c88f00}
