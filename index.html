@@ -11,19 +11,14 @@
 <body>
   <main class="app-shell">
     <header class="topbar">
-      <div class="brand-mini"><img class="brand-logo" src="source/logo.png" alt="ДВОРНИК"></div>
-      <div class="weather-pill"><span class="weather-dot"></span> СНЕГОПАД В ПЕТРОЗАВОДСКЕ</div>
+      <img class="brand-logo" src="source/logo.png" alt="ДВОРНИК">
+      <div class="progress-card">
+        <div class="progress-copy"><span>УБРАНО СНЕГА</span><strong id="progress-value">0%</strong></div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
     </header>
 
     <section class="game-layout" aria-label="Игровое поле">
-      <div class="hud">
-        <div class="level-label"><span class="level-kicker">ОПЕРАЦИЯ</span><strong>Чистые улицы</strong></div>
-        <div class="progress-card">
-          <div class="progress-copy"><span>УБРАНО СНЕГА</span><strong id="progress-value">0%</strong></div>
-          <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
-        </div>
-      </div>
-
       <div class="game-frame" id="game-frame">
         <div class="scene-viewport" id="scene-viewport">
           <div class="map-world" id="map-world">
