@@ -96,8 +96,8 @@ button{font:inherit}
 @media(max-width:520px){.tool-icon{width:30px;height:30px;flex-basis:30px}.logo-image{max-height:96px}}
 
 /* Logo artwork stands on its own; remove the old blue badge frame */
-.logo-badge{background:transparent;border:0;box-shadow:none;padding:0;width:min(270px,72vw);border-radius:0}
-.logo-image{filter:drop-shadow(0 5px 8px #08243b66)}
+.logo-badge{background:transparent;border:0;box-shadow:none;padding:0;width:min(540px,90vw);border-radius:0}
+.logo-image{max-height:224px;filter:drop-shadow(0 5px 8px #08243b66)}
 
 /* Reliable desktop artwork cursor, rendered as a small DOM image */
 .game-cursor{position:fixed;left:0;top:0;width:54px;height:54px;object-fit:contain;z-index:1000;pointer-events:none;display:none;transform:translate(-9px,-7px);filter:drop-shadow(0 2px 3px #102f5266)}
@@ -109,4 +109,4 @@ button{font:inherit}
 /* Header brand uses the same logo artwork as the start screen */
 .brand-mini{gap:0;letter-spacing:normal}
 .brand-logo{display:block;width:clamp(112px,15vw,160px);height:34px;object-fit:contain;object-position:left center;filter:drop-shadow(0 2px 4px #061b2b55)}
-@media(max-width:520px){.brand-logo{width:108px;height:30px}}
+@media(max-width:520px){.brand-logo{width:108px;height:30px}.logo-badge{width:90vw}.logo-image{max-height:192px}}
