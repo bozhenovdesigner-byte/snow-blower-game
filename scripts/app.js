@@ -2,7 +2,7 @@
   "use strict";
   let W = 1200, H = 900;
   const WIN_AT = 95, BRUSH = 38;
-  const IDLE_BEFORE_RESTORE = 7000, RESTORE_RATE = 0.08;
+  const IDLE_BEFORE_RESTORE = 7000;
   const frame = document.getElementById("game-frame");
   const viewport = document.getElementById("scene-viewport");
   const world = document.getElementById("map-world");
@@ -123,10 +123,17 @@
     if(!started||won||!originalSnowCanvas){stopSnowRestore();return;}
     if(!restoreLastTime)restoreLastTime=now;
     const dt=Math.min(100,now-restoreLastTime);restoreLastTime=now;
-    const alpha=1-Math.pow(1-RESTORE_RATE,dt/1000);
-    snow.save();snow.globalCompositeOperation="source-over";snow.globalAlpha=alpha;
-    snow.drawImage(originalSnowCanvas,0,0);snow.restore();
-    if(now-restoreProgressTime>=500){recalcProgress(true);restoreProgressTime=now;}
+    const blend=1-Math.pow(1-0.18,dt/1000);
+    // Blend pixel alpha directly toward the pristine mask. This avoids
+    // browser compositing differences when the source mask has transparency.
+    const current=snow.getImageData(0,0,W,H);
+    const currentData=current.data,originalData=originalSnow.data;
+    for(let i=3;i<currentData.length;i+=4){
+      const target=originalData[i],value=currentData[i];
+      if(target>value)currentData[i]=value+(target-value)*blend;
+    }
+    snow.putImageData(current,0,0);
+    if(now-restoreProgressTime>=350){recalcProgress(true);restoreProgressTime=now;}
     restoreFrame=requestAnimationFrame(restoreSnowFrame);
   }
   function restoreSnow(){
