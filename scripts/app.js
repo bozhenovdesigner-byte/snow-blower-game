@@ -21,7 +21,7 @@
   let pointer = null, offset = {x:0,y:0}, startOffset = {x:0,y:0};
   let originalSnow = null, originalSnowCanvas = null, totalSnowPixels = 0, cleared = 0, lastProgress = -1;
   let flakesList = [], animationId = 0;
-  let idleTimer = 0, restoreFrame = 0, restoreLastTime = 0, restoreProgressTime = 0;
+  let idleTimer = 0, restoreFrame = 0, restoreStartTime = 0, restoreStartData = null, restoreProgressTime = 0;
 
   // Desktop-only artwork cursor: more reliable than native PNG cursors, which browsers may reject when oversized.
   const customCursor = document.createElement("img");
@@ -105,13 +105,13 @@
   function stopSnowRestore(){
     clearTimeout(idleTimer);idleTimer=0;
     if(restoreFrame)cancelAnimationFrame(restoreFrame);
-    restoreFrame=0;restoreLastTime=0;
+    restoreFrame=0;restoreStartTime=0;restoreStartData=null;
   }
   function scheduleSnowRestore(){
     stopSnowRestore();
     if(!started||won||!originalSnowCanvas)return;
     idleTimer=setTimeout(()=>{
-      idleTimer=0;restoreLastTime=0;restoreProgressTime=0;
+      idleTimer=0;restoreStartTime=0;restoreStartData=snow.getImageData(0,0,W,H);restoreProgressTime=0;
       restoreFrame=requestAnimationFrame(restoreSnowFrame);
     },IDLE_BEFORE_RESTORE);
   }
@@ -120,31 +120,29 @@
     if(started&&!won&&!pointer)scheduleSnowRestore();
   }
   function restoreSnowFrame(now){
-    if(!started||won||!originalSnowCanvas){stopSnowRestore();return;}
-    if(!restoreLastTime){restoreLastTime=now;restoreFrame=requestAnimationFrame(restoreSnowFrame);return;}
-    if(now-restoreLastTime<66){restoreFrame=requestAnimationFrame(restoreSnowFrame);return;}
-    const dt=Math.min(100,now-restoreLastTime);restoreLastTime=now;
-    const blend=1-Math.pow(1-0.18,dt/1000);
-    // Blend pixel alpha directly toward the pristine mask. This avoids
-    // browser compositing differences when the source mask has transparency.
-    const current=snow.getImageData(0,0,W,H);
-    const currentData=current.data,originalData=originalSnow.data;
-    for(let i=3;i<currentData.length;i+=4){
-      const targetAlpha=originalData[i],currentAlpha=currentData[i];
-      if(targetAlpha>currentAlpha){
-        // ImageData RGB is un-premultiplied: restore original color
-        // immediately, and animate only alpha. Blending RGB too makes
-        // returning snow look washed out and translucent.
-        currentData[i-3]=originalData[i-3];
-        currentData[i-2]=originalData[i-2];
-        currentData[i-1]=originalData[i-1];
-        const gap=targetAlpha-currentAlpha;
-        // Exponential blending approaches the target asymptotically; snap tiny
-        // remaining differences to the exact source alpha so the mask fully restores.
-        currentData[i]=gap<=2?targetAlpha:currentAlpha+gap*blend;
-      }
+    if(!started||won||!originalSnow){stopSnowRestore();return;}
+    if(!restoreStartData){restoreStartData=snow.getImageData(0,0,W,H);restoreStartTime=now;}
+    if(!restoreStartTime)restoreStartTime=now;
+    const duration=2200;
+    const t=Math.min(1,(now-restoreStartTime)/duration);
+    const eased=1-Math.pow(1-t,3);
+    if(t>=1){
+      // Finish with the exact pristine ImageData, not an approximation.
+      snow.putImageData(originalSnow,0,0);
+      restoreStartData=null;restoreStartTime=0;restoreFrame=0;
+      recalcProgress(true);
+      return;
     }
-    snow.putImageData(current,0,0);
+    const frame=snow.createImageData(W,H);
+    const frameData=frame.data,startData=restoreStartData.data,originalData=originalSnow.data;
+    for(let i=0;i<frameData.length;i+=4){
+      frameData[i]=originalData[i];
+      frameData[i+1]=originalData[i+1];
+      frameData[i+2]=originalData[i+2];
+      const from=startData[i+3],to=originalData[i+3];
+      frameData[i+3]=from+(to-from)*eased;
+    }
+    snow.putImageData(frame,0,0);
     if(now-restoreProgressTime>=350){recalcProgress(true);restoreProgressTime=now;}
     restoreFrame=requestAnimationFrame(restoreSnowFrame);
   }
