@@ -121,7 +121,8 @@
   }
   function restoreSnowFrame(now){
     if(!started||won||!originalSnowCanvas){stopSnowRestore();return;}
-    if(!restoreLastTime)restoreLastTime=now;
+    if(!restoreLastTime){restoreLastTime=now;restoreFrame=requestAnimationFrame(restoreSnowFrame);return;}
+    if(now-restoreLastTime<66){restoreFrame=requestAnimationFrame(restoreSnowFrame);return;}
     const dt=Math.min(100,now-restoreLastTime);restoreLastTime=now;
     const blend=1-Math.pow(1-0.18,dt/1000);
     // Blend pixel alpha directly toward the pristine mask. This avoids
