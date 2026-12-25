@@ -150,6 +150,7 @@
   }
   function restoreSnow(){
     stopSnowRestore();
+    restorePoints.length=0;
     if(originalSnow)snow.putImageData(originalSnow,0,0);
     cleared=0;won=false;updateProgress(true);
   }
