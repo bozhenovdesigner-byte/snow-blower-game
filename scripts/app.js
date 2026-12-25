@@ -138,7 +138,10 @@
         currentData[i-3]=originalData[i-3];
         currentData[i-2]=originalData[i-2];
         currentData[i-1]=originalData[i-1];
-        currentData[i]=currentAlpha+(targetAlpha-currentAlpha)*blend;
+        const gap=targetAlpha-currentAlpha;
+        // Exponential blending approaches the target asymptotically; snap tiny
+        // remaining differences to the exact source alpha so the mask fully restores.
+        currentData[i]=gap<=2?targetAlpha:currentAlpha+gap*blend;
       }
     }
     snow.putImageData(current,0,0);
