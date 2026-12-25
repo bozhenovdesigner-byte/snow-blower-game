@@ -128,3 +128,10 @@ button{font:inherit}
   .topbar .progress-copy strong{font-size:14px}
   .topbar .progress-track{height:6px}
 }
+
+
+/* Keep the header edges aligned with the game frame */
+.topbar{width:100%;max-width:1180px;margin:0 auto}
+@media(min-width:901px){.topbar{max-width:1180px}}
+/* Clear loading state while the map and snow mask are decoded */
+.primary-button:disabled{opacity:.72;cursor:wait;filter:saturate(.7)}
