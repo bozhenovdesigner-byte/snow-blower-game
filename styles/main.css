@@ -94,3 +94,7 @@ button{font:inherit}
 .tool-icon{display:block;width:34px;height:34px;object-fit:contain;flex:0 0 34px;font-size:0}
 .tool-button{gap:7px}
 @media(max-width:520px){.tool-icon{width:30px;height:30px;flex-basis:30px}.logo-image{max-height:96px}}
+
+/* Logo artwork stands on its own; remove the old blue badge frame */
+.logo-badge{background:transparent;border:0;box-shadow:none;padding:0;width:min(270px,72vw);border-radius:0}
+.logo-image{filter:drop-shadow(0 5px 8px #08243b66)}
