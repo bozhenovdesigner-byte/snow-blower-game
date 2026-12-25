@@ -113,3 +113,18 @@ button{font:inherit}
 
 /* Start logo overlaps the modal frame by one fifth of its height */
 .logo-badge{transform:translate(-50%,-80%)}
+
+
+/* Compact header: logo + snow-clearing scoreboard only */
+.topbar{height:auto;min-height:42px;flex:0 0 auto;gap:clamp(12px,3vw,28px);justify-content:space-between}
+.brand-logo{display:block;width:clamp(104px,17vw,190px);height:auto;max-height:58px;object-fit:contain;object-position:left center;flex:0 1 auto}
+.topbar .progress-card{width:min(42%,300px);flex:0 0 min(42%,300px);padding:8px 11px}
+@media(max-width:520px){
+  .topbar{height:auto;min-height:34px;flex-basis:auto;gap:10px}
+  .brand-logo{width:clamp(92px,29vw,140px);max-height:42px}
+  .topbar .progress-card{width:min(53%,230px);flex-basis:min(53%,230px);padding:6px 8px}
+  .topbar .progress-copy{margin-bottom:5px}
+  .topbar .progress-copy span{font-size:7px}
+  .topbar .progress-copy strong{font-size:14px}
+  .topbar .progress-track{height:6px}
+}
