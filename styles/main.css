@@ -163,3 +163,8 @@ button{font:inherit}
 .start-card .onboarding-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .start-card .onboarding-item img{display:block;width:25px;height:25px;object-fit:contain}
 .start-card .modal-footnote{color:#8eafc5}
+
+
+/* Primary action button brand color */
+.start-card .primary-button{background:#fab402;color:#49320a;box-shadow:0 5px 0 #c88f00,0 9px 18px #c57d2c35}
+.start-card .primary-button:active{box-shadow:0 2px 0 #c88f00}
