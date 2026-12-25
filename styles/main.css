@@ -135,3 +135,10 @@ button{font:inherit}
 @media(min-width:901px){.topbar{max-width:1180px}}
 /* Clear loading state while the map and snow mask are decoded */
 .primary-button:disabled{opacity:.72;cursor:wait;filter:saturate(.7)}
+
+
+/* Final tuning: larger header mark, with the map deliberately zoomed in 25% */
+.brand-logo{width:clamp(150px,22vw,240px);max-height:68px;height:auto}
+@media(max-width:520px){
+  .brand-logo{width:clamp(132px,38vw,172px);max-height:48px}
+}
