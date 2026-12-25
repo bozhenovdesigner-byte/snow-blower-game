@@ -2,6 +2,7 @@
   "use strict";
   let W = 1200, H = 900;
   const WIN_AT = 95, BRUSH = 38;
+  const IDLE_BEFORE_RESTORE = 7000, RESTORE_RATE = 0.08;
   const frame = document.getElementById("game-frame");
   const viewport = document.getElementById("scene-viewport");
   const world = document.getElementById("map-world");
@@ -18,8 +19,9 @@
   const hint = document.getElementById("tool-hint");
   let mode = "hand", started = false, won = false;
   let pointer = null, offset = {x:0,y:0}, startOffset = {x:0,y:0};
-  let originalSnow = null, totalSnowPixels = 0, cleared = 0, lastProgress = -1;
+  let originalSnow = null, originalSnowCanvas = null, totalSnowPixels = 0, cleared = 0, lastProgress = -1;
   let flakesList = [], animationId = 0;
+  let idleTimer = 0, restoreFrame = 0, restoreLastTime = 0, restoreProgressTime = 0;
 
   // Desktop-only artwork cursor: more reliable than native PNG cursors, which browsers may reject when oversized.
   const customCursor = document.createElement("img");
@@ -75,6 +77,9 @@
       // The snow layer is transparent PNG: its alpha channel defines what can be cleared.
       snow.drawImage(snowImage,0,0);
       originalSnow=snow.getImageData(0,0,W,H);
+      originalSnowCanvas=document.createElement("canvas");
+      originalSnowCanvas.width=W;originalSnowCanvas.height=H;
+      originalSnowCanvas.getContext("2d").putImageData(originalSnow,0,0);
       // Count one pixel out of four; progress uses the same sampling density while playing.
       totalSnowPixels=0;
       const data=originalSnow.data;
@@ -97,7 +102,38 @@
     if(force||pct!==lastProgress){lastProgress=pct;progressValue.textContent=pct+"%";progressFill.style.width=pct+"%"}
     if(started&&!won&&pct>=WIN_AT){won=true;document.getElementById("result-value").textContent=pct+"%";winModal.classList.remove("hidden")}
   }
-  function restoreSnow(){if(originalSnow)snow.putImageData(originalSnow,0,0);cleared=0;won=false;updateProgress(true)}
+  function stopSnowRestore(){
+    clearTimeout(idleTimer);idleTimer=0;
+    if(restoreFrame)cancelAnimationFrame(restoreFrame);
+    restoreFrame=0;restoreLastTime=0;
+  }
+  function scheduleSnowRestore(){
+    stopSnowRestore();
+    if(!started||won||!originalSnowCanvas)return;
+    idleTimer=setTimeout(()=>{
+      idleTimer=0;restoreLastTime=0;restoreProgressTime=0;
+      restoreFrame=requestAnimationFrame(restoreSnowFrame);
+    },IDLE_BEFORE_RESTORE);
+  }
+  function registerActivity(){
+    stopSnowRestore();
+    if(started&&!won&&!pointer)scheduleSnowRestore();
+  }
+  function restoreSnowFrame(now){
+    if(!started||won||!originalSnowCanvas){stopSnowRestore();return;}
+    if(!restoreLastTime)restoreLastTime=now;
+    const dt=Math.min(100,now-restoreLastTime);restoreLastTime=now;
+    const alpha=1-Math.pow(1-RESTORE_RATE,dt/1000);
+    snow.save();snow.globalCompositeOperation="source-over";snow.globalAlpha=alpha;
+    snow.drawImage(originalSnowCanvas,0,0);snow.restore();
+    if(now-restoreProgressTime>=500){recalcProgress(true);restoreProgressTime=now;}
+    restoreFrame=requestAnimationFrame(restoreSnowFrame);
+  }
+  function restoreSnow(){
+    stopSnowRestore();
+    if(originalSnow)snow.putImageData(originalSnow,0,0);
+    cleared=0;won=false;updateProgress(true);
+  }
   function setMode(next){
     mode=next;
     customCursor.src = mode === "hand" ? "source/hand.png" : "source/lopata.png";
@@ -132,22 +168,22 @@
     recalcProgress();
   }
   let progressTick=0;
-  function recalcProgress(){
-    if(progressTick++%3!==0)return;
+  function recalcProgress(force=false){
+    if(!force&&progressTick++%3!==0)return;
     const d=snow.getImageData(0,0,W,H).data;let remaining=0;
     for(let i=3;i<d.length;i+=16)if(d[i]>20)remaining++;
     cleared=Math.max(0,totalSnowPixels-Math.min(totalSnowPixels,remaining));
     updateProgress();
   }
   function onPointerDown(e){
-    if(!started||won)return;e.preventDefault();viewport.setPointerCapture(e.pointerId);
+    if(!started||won)return;stopSnowRestore();e.preventDefault();viewport.setPointerCapture(e.pointerId);
     pointer={id:e.pointerId,x:e.clientX,y:e.clientY,last:pointOnMap(e)};
     startOffset={...offset};
     if(mode==="shovel"){eraseAt(pointer.last)}
     else { viewport.style.cursor="none"; }
   }
   function onPointerMove(e){
-    if(!pointer||pointer.id!==e.pointerId)return;e.preventDefault();
+    if(!pointer||pointer.id!==e.pointerId)return;stopSnowRestore();e.preventDefault();
     if(mode==="hand"){
       offset=clampOffset(startOffset.x+e.clientX-pointer.x,startOffset.y+e.clientY-pointer.y);renderWorld();
     }else{
@@ -156,7 +192,7 @@
       pointer.last=p;recalcProgress();
     }
   }
-  function onPointerUp(e){if(pointer&&pointer.id===e.pointerId){pointer=null;if(mode==="hand")viewport.style.cursor="none"}}
+  function onPointerUp(e){if(pointer&&pointer.id===e.pointerId){pointer=null;if(mode==="hand")viewport.style.cursor="none";scheduleSnowRestore()}}
   function resizeFlakes(){
     const r=viewport.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
     flakesCanvas.width=Math.round(r.width*dpr);flakesCanvas.height=Math.round(r.height*dpr);
@@ -170,10 +206,10 @@
     for(const f of flakesList){flakes.beginPath();flakes.arc(f.x,f.y,f.r,0,Math.PI*2);flakes.fill();f.y+=f.s;f.x+=f.drift;if(f.y>h+5){f.y=-5;f.x=Math.random()*w}if(f.x>w+5)f.x=-5;if(f.x< -5)f.x=w+5}
     animationId=requestAnimationFrame(animateFlakes);
   }
-  document.getElementById("hand-tool").addEventListener("click",()=>setMode("hand"));
-  document.getElementById("shovel-tool").addEventListener("click",()=>setMode("shovel"));
-  document.getElementById("play-button").addEventListener("click",()=>{started=true;startModal.classList.add("hidden");setMode("hand")});
-  document.getElementById("replay-button").addEventListener("click",()=>{restoreSnow();offset={x:0,y:0};renderWorld();winModal.classList.add("hidden");started=true;setMode("hand")});
+  document.getElementById("hand-tool").addEventListener("click",()=>{setMode("hand");registerActivity()});
+  document.getElementById("shovel-tool").addEventListener("click",()=>{setMode("shovel");registerActivity()});
+  document.getElementById("play-button").addEventListener("click",()=>{started=true;startModal.classList.add("hidden");setMode("hand");scheduleSnowRestore()});
+  document.getElementById("replay-button").addEventListener("click",()=>{restoreSnow();offset={x:0,y:0};renderWorld();winModal.classList.add("hidden");started=true;setMode("hand");scheduleSnowRestore()});
   viewport.addEventListener("pointerdown",onPointerDown);
   viewport.addEventListener("pointermove",onPointerMove);
   viewport.addEventListener("pointerup",onPointerUp);
