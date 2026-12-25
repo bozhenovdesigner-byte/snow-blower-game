@@ -105,3 +105,8 @@ button{font:inherit}
 .game-cursor.cursor-shovel{width:62px;height:62px;transform:translate(-18px,-42px)}
 @media(hover:hover) and (pointer:fine){.scene-viewport.custom-cursor-active{cursor:none!important}}
 @media(hover:none){.game-cursor{display:none!important}}
+
+/* Header brand uses the same logo artwork as the start screen */
+.brand-mini{gap:0;letter-spacing:normal}
+.brand-logo{display:block;width:clamp(112px,15vw,160px);height:34px;object-fit:contain;object-position:left center;filter:drop-shadow(0 2px 4px #061b2b55)}
+@media(max-width:520px){.brand-logo{width:108px;height:30px}}
