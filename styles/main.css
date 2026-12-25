@@ -110,3 +110,6 @@ button{font:inherit}
 .brand-mini{gap:0;letter-spacing:normal}
 .brand-logo{display:block;width:clamp(112px,15vw,160px);height:34px;object-fit:contain;object-position:left center;filter:drop-shadow(0 2px 4px #061b2b55)}
 @media(max-width:520px){.brand-logo{width:108px;height:30px}.logo-badge{width:90vw}.logo-image{max-height:192px}}
+
+/* Start logo overlaps the modal frame by one fifth of its height */
+.logo-badge{transform:translate(-50%,-80%)}
