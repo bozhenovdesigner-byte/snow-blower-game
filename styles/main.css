@@ -142,3 +142,24 @@ button{font:inherit}
 @media(max-width:520px){
   .brand-logo{width:clamp(132px,38vw,172px);max-height:48px}
 }
+
+
+/* Dark-blue inverted start modal */
+.start-card{
+  color:#f3fbff;
+  background:linear-gradient(155deg,#173e63 0%,#102f50 58%,#0b2744 100%);
+  border:1px solid #6faacb88;
+  box-shadow:0 25px 80px #001326aa,inset 0 1px 0 #ffffff22;
+}
+.start-card .modal-eyebrow{color:#8eddec}
+.start-card h1,.start-card h2{color:#f3fbff}
+.start-card h1 em{color:#75d8e8}
+.start-card p{color:#c1d9e8}
+.start-card .start-tip{
+  display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+  background:#ffffff12;border:1px solid #ffffff20;color:#e3f3fb;
+}
+.start-card .start-tip i{color:#7da9c2}
+.start-card .onboarding-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.start-card .onboarding-item img{display:block;width:25px;height:25px;object-fit:contain}
+.start-card .modal-footnote{color:#8eafc5}
