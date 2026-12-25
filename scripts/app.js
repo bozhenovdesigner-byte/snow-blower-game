@@ -132,11 +132,13 @@
     for(let i=3;i<currentData.length;i+=4){
       const targetAlpha=originalData[i],currentAlpha=currentData[i];
       if(targetAlpha>currentAlpha){
-        // destination-out clears RGB along with alpha, so restore color too.
-        currentData[i-3] += (originalData[i-3]-currentData[i-3])*blend;
-        currentData[i-2] += (originalData[i-2]-currentData[i-2])*blend;
-        currentData[i-1] += (originalData[i-1]-currentData[i-1])*blend;
-        currentData[i] += (targetAlpha-currentAlpha)*blend;
+        // ImageData RGB is un-premultiplied: restore original color
+        // immediately, and animate only alpha. Blending RGB too makes
+        // returning snow look washed out and translucent.
+        currentData[i-3]=originalData[i-3];
+        currentData[i-2]=originalData[i-2];
+        currentData[i-1]=originalData[i-1];
+        currentData[i]=currentAlpha+(targetAlpha-currentAlpha)*blend;
       }
     }
     snow.putImageData(current,0,0);
