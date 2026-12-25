@@ -45,6 +45,8 @@
   function loadLayer(src){
     return new Promise((resolve,reject)=>{
       const img=new Image();
+      img.fetchPriority="high";
+      img.decoding="async";
       img.onload=()=>resolve(img);
       img.onerror=()=>reject(new Error("Не удалось загрузить "+src));
       img.src=src;
@@ -73,12 +75,16 @@
       // The snow layer is transparent PNG: its alpha channel defines what can be cleared.
       snow.drawImage(snowImage,0,0);
       originalSnow=snow.getImageData(0,0,W,H);
+      // Count one pixel out of four; progress uses the same sampling density while playing.
       totalSnowPixels=0;
       const data=originalSnow.data;
-      for(let i=3;i<data.length;i+=4)if(data[i]>20)totalSnowPixels++;
+      for(let i=3;i<data.length;i+=16)if(data[i]>20)totalSnowPixels++;
       cleared=0;
       updateProgress(true);
       renderWorld();
+      const playButton=document.getElementById("play-button");
+      playButton.disabled=false;
+      playButton.textContent="Играть →";
     }catch(error){
       console.error(error);
       hint.textContent="Не удалось загрузить карту или слой снега";
@@ -126,8 +132,7 @@
     if(progressTick++%3!==0)return;
     const d=snow.getImageData(0,0,W,H).data;let remaining=0;
     for(let i=3;i<d.length;i+=16)if(d[i]>20)remaining++;
-    const sampledTotal=Math.max(1,Math.ceil(totalSnowPixels/4));
-    cleared=Math.max(0,totalSnowPixels-Math.min(totalSnowPixels,remaining*4));
+    cleared=Math.max(0,totalSnowPixels-Math.min(totalSnowPixels,remaining));
     updateProgress();
   }
   function onPointerDown(e){
@@ -172,6 +177,9 @@
   viewport.addEventListener("lostpointercapture",onPointerUp);
   window.addEventListener("blur",()=>{pointer=null});
   window.addEventListener("resize",()=>{renderWorld();resizeFlakes()});
+  const playButton=document.getElementById("play-button");
+  playButton.disabled=true;
+  playButton.textContent="Загружаем карту…";
   setMode("hand");resizeFlakes();animateFlakes();initializeMap();
   // Keep the decorative animation lightweight when the tab is hidden.
   document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelAnimationFrame(animationId)}else{animateFlakes()}});
