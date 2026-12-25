@@ -56,10 +56,8 @@
         loadLayer("source/map.png"),
         loadLayer("source/snow.png")
       ]);
-      const mapRatio=mapImage.naturalWidth/mapImage.naturalHeight;
-      const snowRatio=snowImage.naturalWidth/snowImage.naturalHeight;
-      if(Math.abs(mapRatio-snowRatio)/mapRatio>0.005){
-        throw new Error("Размеры карты и снежной маски не совпадают по пропорциям");
+      if(mapImage.naturalWidth!==snowImage.naturalWidth || mapImage.naturalHeight!==snowImage.naturalHeight){
+        throw new Error("Размеры карты и снежной маски должны полностью совпадать");
       }
       W=mapImage.naturalWidth;
       H=mapImage.naturalHeight;
@@ -73,7 +71,7 @@
       base.drawImage(mapImage,0,0,W,H);
       snow.clearRect(0,0,W,H);
       // The snow layer is transparent PNG: its alpha channel defines what can be cleared.
-      snow.drawImage(snowImage,0,0,W,H);
+      snow.drawImage(snowImage,0,0);
       originalSnow=snow.getImageData(0,0,W,H);
       totalSnowPixels=0;
       const data=originalSnow.data;
