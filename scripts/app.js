@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   let W = 1200, H = 900;
-  const WIN_AT = 80, BRUSH = 38;
+  const WIN_AT = 95, BRUSH = 38;
   const frame = document.getElementById("game-frame");
   const viewport = document.getElementById("scene-viewport");
   const world = document.getElementById("map-world");
@@ -109,16 +109,20 @@
     hint.textContent=mode==="hand"?"Перетаскивай карту одним пальцем":"Веди лопатой по снегу — улица станет чище";
     viewport.style.cursor=desktopPointer.matches?"none":(mode==="hand"?"grab":"crosshair");
   }
+  function getMapScale(){
+    const rect=viewport.getBoundingClientRect();
+    return Math.max(rect.width/W,rect.height/H)*1.25;
+  }
   function clampOffset(x,y){
     const rect=viewport.getBoundingClientRect();
-    const scale=Math.max(rect.width/W,rect.height/H);
+    const scale=getMapScale();
     const sw=W*scale,sh=H*scale;
     const maxX=Math.max(0,(sw-rect.width)/2),maxY=Math.max(0,(sh-rect.height)/2);
     return {x:Math.max(-maxX,Math.min(maxX,x)),y:Math.max(-maxY,Math.min(maxY,y))};
   }
-  function renderWorld(){world.style.transform=`translate(calc(-50% + ${offset.x}px),calc(-50% + ${offset.y}px)) scale(${Math.max(viewport.clientWidth/W,viewport.clientHeight/H)})`}
+  function renderWorld(){world.style.transform=`translate(calc(-50% + ${offset.x}px),calc(-50% + ${offset.y}px)) scale(${getMapScale()})`}
   function pointOnMap(e){
-    const r=viewport.getBoundingClientRect(),scale=Math.max(r.width/W,r.height/H);
+    const r=viewport.getBoundingClientRect(),scale=getMapScale();
     return {x:(e.clientX-r.left-r.width/2-offset.x)/scale+W/2,y:(e.clientY-r.top-r.height/2-offset.y)/scale+H/2};
   }
   function eraseAt(p){
