@@ -1,6 +1,7 @@
 (() => {
   "use strict";
-  const W = 1200, H = 900, WIN_AT = 80, BRUSH = 38;
+  let W = 1200, H = 900;
+  const WIN_AT = 80, BRUSH = 38;
   const frame = document.getElementById("game-frame");
   const viewport = document.getElementById("scene-viewport");
   const world = document.getElementById("map-world");
@@ -40,79 +41,52 @@
   viewport.addEventListener("pointerleave", ()=>customCursor.classList.remove("visible"));
   window.addEventListener("blur", ()=>customCursor.classList.remove("visible"));
 
-  // Temporary procedural city map. Replace these drawing functions with aligned map images later.
-  function roundedRect(ctx,x,y,w,h,r,fill,stroke){
-    ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}
+  // Load the authored map and matching transparent snow mask.
+  function loadLayer(src){
+    return new Promise((resolve,reject)=>{
+      const img=new Image();
+      img.onload=()=>resolve(img);
+      img.onerror=()=>reject(new Error("Не удалось загрузить "+src));
+      img.src=src;
+    });
   }
-  function road(ctx, points, width=112){
-    ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
-    ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#b9c9cc";ctx.lineWidth=width+20;ctx.stroke();
-    ctx.strokeStyle="#687f89";ctx.lineWidth=width;ctx.stroke();
-    ctx.strokeStyle="#91a5aa";ctx.lineWidth=2;ctx.setLineDash([17,17]);ctx.stroke();ctx.setLineDash([]);
-  }
-  function drawBase(){
-    base.clearRect(0,0,W,H);
-    base.fillStyle="#dce8e4";base.fillRect(0,0,W,H);
-    // Snowy green spaces and courtyards
-    for(let i=0;i<13;i++){
-      const x=35+(i%4)*300+(i%2)*18,y=35+Math.floor(i/4)*270;
-      roundedRect(base,x,y,220,175,25,i%3===0?"#c5d8ce":"#cbded4");
-      for(let j=0;j<7;j++){
-        const tx=x+25+(j%4)*48,ty=y+25+Math.floor(j/4)*75;
-        base.fillStyle="#8cae9e";base.beginPath();base.arc(tx,ty,17+(j%3)*3,0,Math.PI*2);base.fill();
-        base.fillStyle="#edf5ed";base.beginPath();base.arc(tx-4,ty-5,13,0,Math.PI*2);base.fill();
-        base.fillStyle="#8b9b8e";base.fillRect(tx-2,ty+7,4,14);
+  async function initializeMap(){
+    try{
+      const [mapImage,snowImage]=await Promise.all([
+        loadLayer("source/map.png"),
+        loadLayer("source/snow.png")
+      ]);
+      const mapRatio=mapImage.naturalWidth/mapImage.naturalHeight;
+      const snowRatio=snowImage.naturalWidth/snowImage.naturalHeight;
+      if(Math.abs(mapRatio-snowRatio)/mapRatio>0.005){
+        throw new Error("Размеры карты и снежной маски не совпадают по пропорциям");
       }
+      W=mapImage.naturalWidth;
+      H=mapImage.naturalHeight;
+      [baseCanvas,snowCanvas].forEach(canvas=>{
+        canvas.width=W;canvas.height=H;
+        canvas.style.width=W+"px";canvas.style.height=H+"px";
+      });
+      world.style.width=W+"px";
+      world.style.height=H+"px";
+      base.clearRect(0,0,W,H);
+      base.drawImage(mapImage,0,0,W,H);
+      snow.clearRect(0,0,W,H);
+      // The snow layer is transparent PNG: its alpha channel defines what can be cleared.
+      snow.drawImage(snowImage,0,0,W,H);
+      originalSnow=snow.getImageData(0,0,W,H);
+      totalSnowPixels=0;
+      const data=originalSnow.data;
+      for(let i=3;i<data.length;i+=4)if(data[i]>20)totalSnowPixels++;
+      cleared=0;
+      updateProgress(true);
+      renderWorld();
+    }catch(error){
+      console.error(error);
+      hint.textContent="Не удалось загрузить карту или слой снега";
+      document.getElementById("play-button").disabled=true;
+      document.getElementById("play-button").textContent="Ошибка загрузки карты";
     }
-    // Building footprints
-    const buildings=[[75,80,115,75],[390,58,150,95],[760,65,155,90],[1010,95,125,110],[75,360,135,105],[420,355,150,105],[770,380,145,105],[1030,390,110,95],[80,690,155,115],[430,680,130,100],[770,700,160,105],[1030,690,110,120]];
-    buildings.forEach((b,i)=>{
-      const [x,y,w,h]=b;roundedRect(base,x+7,y+9,w,h,10,"#b8cbd0");
-      roundedRect(base,x,y,w,h,9,i%2?"#d5e1e2":"#cbdadc","#a8bec3");
-      base.fillStyle="#8da8b0";for(let yy=y+18;yy<y+h-8;yy+=25)for(let xx=x+15;xx<x+w-8;xx+=27){base.fillRect(xx,yy,10,8)}
-      base.fillStyle="#f5fbf8";base.fillRect(x+4,y+4,w-8,5);
-    });
-    // Streets and connecting lanes
-    road(base,[[-40,285],[1240,285]],116);
-    road(base,[[-40,590],[1240,590]],106);
-    road(base,[[300,-40],[300,940]],100);
-    road(base,[[690,-40],[690,940]],112);
-    road(base,[[980,-40],[980,940]],92);
-    road(base,[[0,800],[210,740],[410,800],[620,755],[830,820],[1200,760]],78);
-    // Sidewalk edges and crossings
-    base.strokeStyle="#eef4f1";base.lineWidth=8;base.setLineDash([18,12]);
-    [[0,226,1200,226],[0,344,1200,344],[0,535,1200,535],[0,644,1200,644]].forEach(a=>{base.beginPath();base.moveTo(a[0],a[1]);base.lineTo(a[2],a[3]);base.stroke()});
-    base.setLineDash([]);
-    for(let x=255;x<340;x+=16){base.fillStyle="#dbe9e8";base.fillRect(x,260,8,50);base.fillRect(x,565,8,48)}
-    // Park details, parked cars and tiny street furniture
-    for(let i=0;i<10;i++){
-      const x=45+i*116,y=i%2?250:560;
-      roundedRect(base,x,y,34,17,6,i%2?"#9eb7c0":"#d4a879");
-      base.fillStyle="#526c7a";base.beginPath();base.arc(x+8,y+17,4,0,7);base.arc(x+27,y+17,4,0,7);base.fill();
-    }
-    base.fillStyle="#6c8c91";base.font="bold 19px Manrope, sans-serif";base.fillText("ПЕТРОЗАВОДСК",420,465);
-    base.font="12px Manrope, sans-serif";base.fillText("ЗИМНЯЯ СМЕНА · ТЕСТОВАЯ КАРТА",420,486);
-  }
-  function drawSnow(){
-    snow.clearRect(0,0,W,H);
-    // Snow covers roads and sidewalks only; transparent gaps leave courtyards and buildings visible.
-    snow.fillStyle="#f8fdff";
-    const paths=[
-      [[-40,285],[1240,285]], [[-40,590],[1240,590]],
-      [[300,-40],[300,940]], [[690,-40],[690,940]], [[980,-40],[980,940]],
-      [[0,800],[210,740],[410,800],[620,755],[830,820],[1200,760]]
-    ];
-    paths.forEach((p,i)=>{
-      snow.beginPath();snow.moveTo(p[0][0],p[0][1]);for(let j=1;j<p.length;j++)snow.lineTo(p[j][0],p[j][1]);
-      snow.lineCap="round";snow.lineJoin="round";snow.lineWidth=[94,86,80,90,72,60][i];snow.strokeStyle="#f7fcff";snow.stroke();
-    });
-    // Sidewalk bands alongside the main roads
-    snow.fillStyle="#f7fcff";
-    [[0,218,1200,16],[0,336,1200,16],[0,527,1200,16],[0,636,1200,16]].forEach(r=>snow.fillRect(...r));
-    originalSnow = snow.getImageData(0,0,W,H);
-    totalSnowPixels = 0;
-    const d=originalSnow.data;for(let i=3;i<d.length;i+=4)if(d[i]>20)totalSnowPixels++;
-    cleared=0;updateProgress(true);
   }
   function updateProgress(force=false){
     const pct=totalSnowPixels?Math.min(100,Math.round(cleared/totalSnowPixels*100)):0;
@@ -200,7 +174,7 @@
   viewport.addEventListener("lostpointercapture",onPointerUp);
   window.addEventListener("blur",()=>{pointer=null});
   window.addEventListener("resize",()=>{renderWorld();resizeFlakes()});
-  drawBase();drawSnow();setMode("hand");renderWorld();resizeFlakes();animateFlakes();
+  setMode("hand");resizeFlakes();animateFlakes();initializeMap();
   // Keep the decorative animation lightweight when the tab is hidden.
   document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelAnimationFrame(animationId)}else{animateFlakes()}});
 })();
