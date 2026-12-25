@@ -20,6 +20,26 @@
   let originalSnow = null, totalSnowPixels = 0, cleared = 0, lastProgress = -1;
   let flakesList = [], animationId = 0;
 
+  // Desktop-only artwork cursor: more reliable than native PNG cursors, which browsers may reject when oversized.
+  const customCursor = document.createElement("img");
+  customCursor.className = "game-cursor";
+  customCursor.alt = "";
+  customCursor.setAttribute("aria-hidden", "true");
+  document.body.appendChild(customCursor);
+  const desktopPointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+  function updateCustomCursor(e){
+    if(!desktopPointer.matches || !started || won) return;
+    customCursor.src = mode === "hand" ? "source/hand.png" : "source/lopata.png";
+    customCursor.classList.add("visible");
+    customCursor.classList.toggle("cursor-shovel", mode === "shovel");
+    customCursor.style.left = e.clientX + "px";
+    customCursor.style.top = e.clientY + "px";
+  }
+  viewport.addEventListener("pointerenter", updateCustomCursor);
+  viewport.addEventListener("pointermove", updateCustomCursor);
+  viewport.addEventListener("pointerleave", ()=>customCursor.classList.remove("visible"));
+  window.addEventListener("blur", ()=>customCursor.classList.remove("visible"));
+
   // Temporary procedural city map. Replace these drawing functions with aligned map images later.
   function roundedRect(ctx,x,y,w,h,r,fill,stroke){
     ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}
@@ -102,12 +122,14 @@
   function restoreSnow(){if(originalSnow)snow.putImageData(originalSnow,0,0);cleared=0;won=false;updateProgress(true)}
   function setMode(next){
     mode=next;
+    customCursor.src = mode === "hand" ? "source/hand.png" : "source/lopata.png";
+    customCursor.classList.toggle("cursor-shovel", mode === "shovel");
     document.getElementById("hand-tool").classList.toggle("active",mode==="hand");
     document.getElementById("shovel-tool").classList.toggle("active",mode==="shovel");
     document.getElementById("hand-tool").setAttribute("aria-pressed",String(mode==="hand"));
     document.getElementById("shovel-tool").setAttribute("aria-pressed",String(mode==="shovel"));
     hint.textContent=mode==="hand"?"Перетаскивай карту одним пальцем":"Веди лопатой по снегу — улица станет чище";
-    viewport.style.cursor=mode==="hand"?'url("source/hand.png") 7 3, grab':'url("source/lopata.png") 16 16, crosshair';
+    viewport.style.cursor=desktopPointer.matches?"none":(mode==="hand"?"grab":"crosshair");
   }
   function clampOffset(x,y){
     const rect=viewport.getBoundingClientRect();
@@ -141,7 +163,7 @@
     pointer={id:e.pointerId,x:e.clientX,y:e.clientY,last:pointOnMap(e)};
     startOffset={...offset};
     if(mode==="shovel"){eraseAt(pointer.last)}
-    else viewport.style.cursor="grabbing";
+    else { viewport.style.cursor="none"; }
   }
   function onPointerMove(e){
     if(!pointer||pointer.id!==e.pointerId)return;e.preventDefault();
@@ -153,7 +175,7 @@
       pointer.last=p;recalcProgress();
     }
   }
-  function onPointerUp(e){if(pointer&&pointer.id===e.pointerId){pointer=null;if(mode==="hand")viewport.style.cursor='url("source/hand.png") 7 3, grab'}}
+  function onPointerUp(e){if(pointer&&pointer.id===e.pointerId){pointer=null;if(mode==="hand")viewport.style.cursor="none"}}
   function resizeFlakes(){
     const r=viewport.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
     flakesCanvas.width=Math.round(r.width*dpr);flakesCanvas.height=Math.round(r.height*dpr);
