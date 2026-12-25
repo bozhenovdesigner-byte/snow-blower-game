@@ -151,7 +151,52 @@
     if(originalSnow)snow.putImageData(originalSnow,0,0);
     cleared=0;won=false;updateProgress(true);
   }
+  // Procedural shovel scrape: generated locally, so no external audio file is needed.
+  let audioContext = null, scrapeNodes = null, scrapeBuffer = null;
+  function getAudioContext(){
+    if(!audioContext){
+      const AudioCtx=window.AudioContext||window.webkitAudioContext;
+      if(!AudioCtx)return null;
+      audioContext=new AudioCtx();
+      const length=Math.floor(audioContext.sampleRate*2);
+      scrapeBuffer=audioContext.createBuffer(1,length,audioContext.sampleRate);
+      const samples=scrapeBuffer.getChannelData(0);
+      for(let i=0;i<length;i++){
+        // Slightly uneven noise gives the scrape a granular, icy texture.
+        const grit=(Math.random()*2-1);
+        samples[i]=grit*(Math.random()<.12?.35:1);
+      }
+    }
+    return audioContext;
+  }
+  function startScrape(){
+    const ctx=getAudioContext();
+    if(!ctx||scrapeNodes)return;
+    if(ctx.state==="suspended")ctx.resume();
+    const sourceA=ctx.createBufferSource();
+    sourceA.buffer=scrapeBuffer;sourceA.loop=true;
+    const band=ctx.createBiquadFilter();band.type="bandpass";band.frequency.value=1050;band.Q.value=.72;
+    const high=ctx.createBiquadFilter();high.type="lowpass";high.frequency.value=3100;
+    const mainGain=ctx.createGain();mainGain.gain.value=.16;
+    sourceA.connect(band);band.connect(high);high.connect(mainGain);mainGain.connect(ctx.destination);
+    const sourceB=ctx.createBufferSource();
+    sourceB.buffer=scrapeBuffer;sourceB.loop=true;
+    const low=ctx.createBiquadFilter();low.type="lowpass";low.frequency.value=330;
+    const lowGain=ctx.createGain();lowGain.gain.value=.075;
+    sourceB.connect(low);low.connect(lowGain);lowGain.connect(ctx.destination);
+    sourceA.start();sourceB.start();
+    scrapeNodes={sources:[sourceA,sourceB],gains:[mainGain,lowGain]};
+  }
+  function stopScrape(){
+    if(!scrapeNodes)return;
+    const nodes=scrapeNodes;scrapeNodes=null;
+    const now=audioContext.currentTime;
+    nodes.gains.forEach(g=>{g.gain.cancelScheduledValues(now);g.gain.setTargetAtTime(0,now,.035)});
+    nodes.sources.forEach(source=>{try{source.stop(now+.16)}catch(_){}});
+  }
+
   function setMode(next){
+    if(next!=="shovel")stopScrape();
     mode=next;
     customCursor.src = mode === "hand" ? "source/hand.png" : "source/lopata.png";
     customCursor.classList.toggle("cursor-shovel", mode === "shovel");
@@ -196,7 +241,7 @@
     if(!started||won)return;stopSnowRestore();e.preventDefault();viewport.setPointerCapture(e.pointerId);
     pointer={id:e.pointerId,x:e.clientX,y:e.clientY,last:pointOnMap(e)};
     startOffset={...offset};
-    if(mode==="shovel"){eraseAt(pointer.last)}
+    if(mode==="shovel"){eraseAt(pointer.last);startScrape()}
     else { viewport.style.cursor="none"; }
   }
   function onPointerMove(e){
@@ -209,7 +254,7 @@
       pointer.last=p;recalcProgress();
     }
   }
-  function onPointerUp(e){if(pointer&&pointer.id===e.pointerId){pointer=null;if(mode==="hand")viewport.style.cursor="none";scheduleSnowRestore()}}
+  function onPointerUp(e){if(pointer&&pointer.id===e.pointerId){pointer=null;stopScrape();if(mode==="hand")viewport.style.cursor="none";scheduleSnowRestore()}}
   function resizeFlakes(){
     const r=viewport.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
     flakesCanvas.width=Math.round(r.width*dpr);flakesCanvas.height=Math.round(r.height*dpr);
@@ -232,7 +277,7 @@
   viewport.addEventListener("pointerup",onPointerUp);
   viewport.addEventListener("pointercancel",onPointerUp);
   viewport.addEventListener("lostpointercapture",onPointerUp);
-  window.addEventListener("blur",()=>{pointer=null});
+  window.addEventListener("blur",()=>{pointer=null;stopScrape()});
   window.addEventListener("resize",()=>{renderWorld();resizeFlakes()});
   const playButton=document.getElementById("play-button");
   playButton.disabled=true;
