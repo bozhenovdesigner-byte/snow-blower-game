@@ -21,7 +21,7 @@
   let pointer = null, offset = {x:0,y:0}, startOffset = {x:0,y:0};
   let originalSnow = null, originalSnowCanvas = null, totalSnowPixels = 0, cleared = 0, lastProgress = -1;
   let flakesList = [], animationId = 0;
-  let idleTimer = 0, restoreFrame = 0, restoreStartTime = 0, restoreStartData = null, restoreProgressTime = 0;
+  let idleTimer = 0, restoreFrame = 0, restoreNextAt = 0, restoreQueue = null, restoreIndex = 0, restorePoints = [], restoreProgressTime = 0;
 
   // Desktop-only artwork cursor: more reliable than native PNG cursors, which browsers may reject when oversized.
   const customCursor = document.createElement("img");
@@ -105,13 +105,13 @@
   function stopSnowRestore(){
     clearTimeout(idleTimer);idleTimer=0;
     if(restoreFrame)cancelAnimationFrame(restoreFrame);
-    restoreFrame=0;restoreStartTime=0;restoreStartData=null;
+    restoreFrame=0;restoreNextAt=0;restoreQueue=null;restoreIndex=0;
   }
   function scheduleSnowRestore(){
     stopSnowRestore();
-    if(!started||won||!originalSnowCanvas)return;
+    if(!started||won||!originalSnowCanvas||!restorePoints.length)return;
     idleTimer=setTimeout(()=>{
-      idleTimer=0;restoreStartTime=0;restoreStartData=snow.getImageData(0,0,W,H);restoreProgressTime=0;
+      idleTimer=0;restoreQueue=restorePoints.slice();restoreIndex=0;restoreNextAt=0;restoreProgressTime=0;
       restoreFrame=requestAnimationFrame(restoreSnowFrame);
     },IDLE_BEFORE_RESTORE);
   }
@@ -120,30 +120,32 @@
     if(started&&!won&&!pointer)scheduleSnowRestore();
   }
   function restoreSnowFrame(now){
-    if(!started||won||!originalSnow){stopSnowRestore();return;}
-    if(!restoreStartData){restoreStartData=snow.getImageData(0,0,W,H);restoreStartTime=now;}
-    if(!restoreStartTime)restoreStartTime=now;
-    const duration=2200;
-    const t=Math.min(1,(now-restoreStartTime)/duration);
-    const eased=1-Math.pow(1-t,3);
-    if(t>=1){
-      // Finish with the exact pristine ImageData, not an approximation.
-      snow.putImageData(originalSnow,0,0);
-      restoreStartData=null;restoreStartTime=0;restoreFrame=0;
-      recalcProgress(true);
-      return;
+    if(!started||won||!originalSnowCanvas){stopSnowRestore();return;}
+    if(!restoreQueue||!restoreQueue.length){
+      restoreFrame=0;restorePoints.length=0;recalcProgress(true);return;
     }
-    const frame=snow.createImageData(W,H);
-    const frameData=frame.data,startData=restoreStartData.data,originalData=originalSnow.data;
-    for(let i=0;i<frameData.length;i+=4){
-      frameData[i]=originalData[i];
-      frameData[i+1]=originalData[i+1];
-      frameData[i+2]=originalData[i+2];
-      const from=startData[i+3],to=originalData[i+3];
-      frameData[i+3]=from+(to-from)*eased;
+    if(now>=restoreNextAt&&restoreIndex<restoreQueue.length){
+      const p=restoreQueue[restoreIndex++];
+      // Restore one irregular, overlapping patch at a time, following the original shovel path.
+      const radius=BRUSH*1.2+Math.random()*5;
+      const sides=9,phase=Math.random()*Math.PI*2;
+      snow.save();
+      snow.beginPath();
+      for(let i=0;i<sides;i++){
+        const angle=phase+i*Math.PI*2/sides;
+        const edge=radius*(.91+Math.random()*.18);
+        const x=p.x+Math.cos(angle)*edge,y=p.y+Math.sin(angle)*edge;
+        if(i===0)snow.moveTo(x,y);else snow.lineTo(x,y);
+      }
+      snow.closePath();snow.clip();
+      snow.drawImage(originalSnowCanvas,0,0);
+      snow.restore();
+      restoreNextAt=now+38+Math.random()*42;
     }
-    snow.putImageData(frame,0,0);
     if(now-restoreProgressTime>=350){recalcProgress(true);restoreProgressTime=now;}
+    if(restoreIndex>=restoreQueue.length){
+      restoreFrame=0;restoreQueue=null;restorePoints.length=0;recalcProgress(true);return;
+    }
     restoreFrame=requestAnimationFrame(restoreSnowFrame);
   }
   function restoreSnow(){
@@ -223,9 +225,22 @@
     const r=viewport.getBoundingClientRect(),scale=getMapScale();
     return {x:(e.clientX-r.left-r.width/2-offset.x)/scale+W/2,y:(e.clientY-r.top-r.height/2-offset.y)/scale+H/2};
   }
+  function recordRestorePoint(p){
+    const last=restorePoints[restorePoints.length-1];
+    if(!last||Math.hypot(p.x-last.x,p.y-last.y)>=BRUSH*.55)restorePoints.push({x:p.x,y:p.y});
+  }
+  function recordRestoreSegment(from,to){
+    const distance=Math.hypot(to.x-from.x,to.y-from.y);
+    const steps=Math.max(1,Math.ceil(distance/(BRUSH*.55)));
+    for(let i=1;i<=steps;i++){
+      const t=i/steps;
+      recordRestorePoint({x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t});
+    }
+  }
   function eraseAt(p){
     snow.save();snow.globalCompositeOperation="destination-out";snow.lineCap="round";snow.lineJoin="round";snow.lineWidth=BRUSH*2;
     snow.beginPath();snow.arc(p.x,p.y,BRUSH,0,Math.PI*2);snow.fill();snow.restore();
+    recordRestorePoint(p);
     // Count remaining opaque mask pixels at a modest sampling interval.
     recalcProgress();
   }
@@ -251,6 +266,7 @@
     }else{
       const p=pointOnMap(e);snow.save();snow.globalCompositeOperation="destination-out";snow.lineCap="round";snow.lineJoin="round";snow.lineWidth=BRUSH*2;
       snow.beginPath();snow.moveTo(pointer.last.x,pointer.last.y);snow.lineTo(p.x,p.y);snow.stroke();snow.restore();
+      recordRestoreSegment(pointer.last,p);
       pointer.last=p;recalcProgress();
     }
   }
