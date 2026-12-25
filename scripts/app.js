@@ -107,7 +107,7 @@
     document.getElementById("hand-tool").setAttribute("aria-pressed",String(mode==="hand"));
     document.getElementById("shovel-tool").setAttribute("aria-pressed",String(mode==="shovel"));
     hint.textContent=mode==="hand"?"Перетаскивай карту одним пальцем":"Веди лопатой по снегу — улица станет чище";
-    viewport.style.cursor=mode==="hand"?"grab":"crosshair";
+    viewport.style.cursor=mode==="hand"?'url("source/hand.png") 7 3, grab':'url("source/lopata.png") 16 16, crosshair';
   }
   function clampOffset(x,y){
     const rect=viewport.getBoundingClientRect();
@@ -153,7 +153,7 @@
       pointer.last=p;recalcProgress();
     }
   }
-  function onPointerUp(e){if(pointer&&pointer.id===e.pointerId){pointer=null;if(mode==="hand")viewport.style.cursor="grab"}}
+  function onPointerUp(e){if(pointer&&pointer.id===e.pointerId){pointer=null;if(mode==="hand")viewport.style.cursor='url("source/hand.png") 7 3, grab'}}
   function resizeFlakes(){
     const r=viewport.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
     flakesCanvas.width=Math.round(r.width*dpr);flakesCanvas.height=Math.round(r.height*dpr);
