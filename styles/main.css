@@ -98,3 +98,10 @@ button{font:inherit}
 /* Logo artwork stands on its own; remove the old blue badge frame */
 .logo-badge{background:transparent;border:0;box-shadow:none;padding:0;width:min(270px,72vw);border-radius:0}
 .logo-image{filter:drop-shadow(0 5px 8px #08243b66)}
+
+/* Reliable desktop artwork cursor, rendered as a small DOM image */
+.game-cursor{position:fixed;left:0;top:0;width:54px;height:54px;object-fit:contain;z-index:1000;pointer-events:none;display:none;transform:translate(-9px,-7px);filter:drop-shadow(0 2px 3px #102f5266)}
+.game-cursor.visible{display:block}
+.game-cursor.cursor-shovel{width:62px;height:62px;transform:translate(-18px,-42px)}
+@media(hover:hover) and (pointer:fine){.scene-viewport.custom-cursor-active{cursor:none!important}}
+@media(hover:none){.game-cursor{display:none!important}}
